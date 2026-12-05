@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cute Mood Tracker</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Moods">
+<meta name="theme-color" content="#ff8fb1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌸%3C/text%3E%3C/svg%3E">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff3ee;--card:#ffffff;--ink:#4a3b47;--muted:#9a8795;--line:#f3e2de;--pink:#ff8fb1;--soft:#fff8f5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#231b25;--card:#33283b;--ink:#f7eaf1;--muted:#b9a6b4;--line:#46394e;--soft:#2b2131}}
+:root[data-theme="dark"]{--bg:#231b25;--card:#33283b;--ink:#f7eaf1;--muted:#b9a6b4;--line:#46394e;--soft:#2b2131}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.top .btn{padding:8px 14px;font-size:14px;font-weight:500;margin-top:8px}
+.inp{width:100%;border:2px solid var(--line);background:var(--soft);color:var(--ink);border-radius:18px;padding:12px 14px;font:inherit;margin-bottom:10px}
+.inp:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.link{background:none;border:0;color:var(--pink);font:inherit;font-weight:600;cursor:pointer;padding:0;text-decoration:underline}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Fredoka',ui-rounded,'Nunito',system-ui,sans-serif;font-size:16px;line-height:1.4}
+.wrap{max-width:460px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;font-weight:600;margin:6px 0 2px}
+.sub{color:var(--muted);margin:0 0 16px}
+.tabs{display:flex;gap:6px;background:var(--card);border-radius:999px;padding:5px;margin-bottom:16px}
+.tabs button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-weight:500;padding:9px;border-radius:999px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--pink);color:#fff}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.card{background:var(--card);border-radius:26px;padding:16px;margin-bottom:16px}
+.mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.mhead b{font-size:19px;font-weight:600}
+.nav{width:38px;height:38px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font:inherit;font-size:18px;cursor:pointer}
+.nav:disabled{opacity:.3;cursor:default}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow span{text-align:center;color:var(--muted);font-size:13px;padding-bottom:4px}
+.day{aspect-ratio:1;border:0;border-radius:16px;background:var(--soft);color:var(--muted);font:inherit;font-size:13px;cursor:pointer;padding:2px;display:flex;align-items:center;justify-content:center;position:relative}
+.day svg{width:88%;height:88%}
+.day.blank{background:none;cursor:default}
+.day.future{opacity:.35;cursor:default}
+.day.today:not(.sel){box-shadow:inset 0 0 0 2px var(--pink)}
+.day.sel{box-shadow:0 0 0 3px var(--ink)}
+.day .n{position:absolute;top:3px;left:6px;font-size:10px;color:var(--ink);opacity:.7}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend svg{width:18px;height:18px}
+.edate{font-size:18px;font-weight:600;margin:0 0 12px}
+.moods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.mood{border:2px solid transparent;border-radius:20px;background:var(--soft);color:var(--ink);font:inherit;font-size:14px;font-weight:500;padding:8px 4px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.mood svg{width:54px;height:54px}
+.mood[aria-pressed="true"]{border-color:var(--ink);background:var(--card)}
+textarea{width:100%;min-height:76px;resize:vertical;border:2px solid var(--line);background:var(--soft);color:var(--ink);border-radius:18px;padding:10px 12px;font:inherit;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center}
+.btn{border:0;border-radius:999px;padding:11px 20px;font:inherit;font-weight:600;cursor:pointer;background:var(--pink);color:#fff}
+.btn.ghost{background:var(--soft);color:var(--muted)}
+.btn:disabled{opacity:.4;cursor:default}
+.msg{color:var(--muted);font-size:14px;margin-left:auto}
+.bar{display:flex;align-items:center;gap:10px;margin:10px 0}
+.bar svg{width:34px;height:34px;flex:none}
+.bar .t{flex:1}
+.bar .l{display:flex;justify-content:space-between;font-size:14px;margin-bottom:3px}
+.bar .track{height:12px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar .fill{height:100%;border-radius:99px}
+.big{display:flex;align-items:center;gap:14px}
+.big svg{width:72px;height:72px}
+.big p{margin:0}
+.empty{color:var(--muted);text-align:center;padding:12px 0;margin:0}
+@media (prefers-reduced-motion:no-preference){.mood,.day{transition:transform .12s}.mood:active,.day:active{transform:scale(.94)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>Mood Tracker</h1>
+  <p class="sub">One little face a day.</p></div><button class="btn ghost" id="logout" hidden>Log out</button></div>
+  <div class="tabs" id="tabs" role="tablist">
+    <button role="tab" id="t-calendar" data-tab="calendar">Calendar</button>
+    <button role="tab" id="t-insights" data-tab="insights">Insights</button>
+  </div>
+  <div id="app"></div>
+</div>
+<script>
+const MOODS=[
+ {id:'happiness',name:'Happiness',c:'#ffd96b'},
+ {id:'calmness',name:'Calmness',c:'#9fe3c8'},
+ {id:'sadness',name:'Sadness',c:'#93c5fd'},
+ {id:'anxiety',name:'Anxiety',c:'#c8b6ff'},
+ {id:'anger',name:'Anger',c:'#ff9b8f'},
+ {id:'tiredness',name:'Tiredness',c:'#ffc9a3'}
+];
+const INK='#4a3b47';
+function face(id){
+  const m=MOODS.find(x=>x.id===id);
+  const s=`stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+  const dot=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/>`;
+  const F={
+   happiness:`<path d="M28 44Q34 34 40 44M60 44Q66 34 72 44" ${s}/><path d="M36 58Q50 80 64 58Z" fill="${INK}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
+   calmness:`<path d="M28 46Q34 53 40 46M60 46Q66 53 72 46" ${s}/><path d="M42 64Q50 70 58 64" ${s}/>`,
+   sadness:`${dot(34,46,4.5)}${dot(66,46,4.5)}<path d="M38 71Q50 59 62 71" ${s}/><ellipse cx="72" cy="60" rx="3.5" ry="6" fill="#e8f3ff"/>`,
+   anxiety:`${dot(34,45,5)}${dot(66,45,5)}<path d="M35 68Q41 61 46 68T57 68T65 68" ${s}/><path d="M80 24Q86 34 80 38Q74 34 80 24Z" fill="#e8f3ff"/>`,
+   anger:`<path d="M25 36L43 44M75 36L57 44" ${s}/>${dot(35,51,4.5)}${dot(65,51,4.5)}<path d="M38 72Q50 61 62 72" ${s}/>`,
+   tiredness:`<path d="M28 49H41M59 49H72" ${s}/><ellipse cx="50" cy="67" rx="5" ry="4.5" fill="${INK}"/><text x="72" y="30" font-size="17" font-family="Fredoka,sans-serif" font-weight="600" fill="${INK}">z</text>`
+  };
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="${m.c}"/><ellipse cx="22" cy="62" rx="8" ry="5" fill="#ff8fb1" opacity=".45"/><ellipse cx="78" cy="62" rx="8" ry="5" fill="#ff8fb1" opacity=".45"/>${F[id]}</svg>`;
+}
+const pad=n=>String(n).padStart(2,'0');
+const key=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const now=new Date();
+const todayKey=key(now.getFullYear(),now.getMonth(),now.getDate());
+
+const SB_URL='https://dsjjujkfutygykyyxcid.supabase.co';
+const SB_KEY='sb_publishable_dtHuTyNmtJCAV-fhty0cvQ_Hh8TFbr_';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+let data={},user=null,ready=false,lastId=null,authMode='login',authMsg='',authEmail='',busy=false;
+async function loadData(){
+  data={};
+  const {data:rows,error}=await sb.from('moods').select('day,mood,note');
+  if(error){st.msg='Couldn’t load your moods. Check your connection.';return;}
+  rows.forEach(r=>{data[r.day]={mood:r.mood,note:r.note||''}});
+}
+async function save(){
+  const row={day:st.sel,mood:st.mood,note:st.note.trim()};
+  st.msg='Saving…';render();
+  const {error}=await sb.from('moods').upsert({...row,user_id:user.id});
+  if(error){st.msg='Couldn’t save. Try again.';}else{data[st.sel]={mood:row.mood,note:row.note};st.msg='Saved!';}
+  render();
+}
+async function clearDay(){
+  const {error}=await sb.from('moods').delete().eq('day',st.sel);
+  if(error){st.msg='Couldn’t clear. Try again.';}else{delete data[st.sel];st.mood=null;st.note='';st.msg='Cleared';}
+  render();
+}
+async function doAuth(){
+  const email=document.getElementById('email').value.trim(),pw=document.getElementById('pw').value;
+  authEmail=email;
+  if(!email||pw.length<6){authMsg='Enter an email and a password of 6+ characters.';render();return;}
+  busy=true;authMsg='';render();
+  const res=authMode==='login'?await sb.auth.signInWithPassword({email,password:pw}):await sb.auth.signUp({email,password:pw});
+  busy=false;
+  if(res.error){authMsg=res.error.message;render();return;}
+  if(authMode==='signup'&&!res.data.session){authMsg='Check your email to confirm, then log in.';authMode='login';}
+  render();
+}
+function authView(){
+  const login=authMode==='login';
+  return `<div class="card"><p class="edate">${login?'Welcome back':'Create your account'}</p>
+  <input class="inp" id="email" type="email" placeholder="Email" autocomplete="email" value="${esc(authEmail)}">
+  <input class="inp" id="pw" type="password" placeholder="Password (6+ characters)" autocomplete="${login?'current-password':'new-password'}">
+  <div class="row"><button class="btn" data-auth ${busy?'disabled':''}>${login?'Log in':'Sign up'}</button><span class="msg" role="status">${esc(authMsg)}</span></div>
+  <p style="margin:14px 0 0;color:var(--muted);font-size:14px">${login?'New here?':'Already have an account?'} <button class="link" data-switch>${login?'Create an account':'Log in'}</button></p></div>`;
+}
+
+const st={tab:'calendar',y:now.getFullYear(),m:now.getMonth(),sel:todayKey,mood:null,note:'',msg:''};
+function loadDraft(){const e=data[st.sel];st.mood=e?e.mood:null;st.note=e?e.note:'';st.msg='';}
+loadDraft();
+
+function tabFromHash(){const h=location.hash.replace('#','');return h==='insights'?'insights':'calendar'}
+st.tab=tabFromHash();
+window.addEventListener('hashchange',()=>{st.tab=tabFromHash();render()});
+
+function calendar(){
+  const first=new Date(st.y,st.m,1), days=new Date(st.y,st.m+1,0).getDate();
+  const label=first.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  const atNow=st.y===now.getFullYear()&&st.m===now.getMonth();
+  let cells='';
+  const lead=(first.getDay()+6)%7;
+  for(let i=0;i<lead;i++)cells+='<div class="day blank"></div>';
+  for(let d=1;d<=days;d++){
+    const k=key(st.y,st.m,d), e=data[k], fut=k>todayKey;
+    const cls=['day',k===todayKey?'today':'',k===st.sel?'sel':'',fut?'future':''].join(' ');
+    cells+=`<button class="${cls}" data-day="${k}" ${fut?'disabled':''} aria-label="${d} ${label}${e?', '+e.mood:''}">${e?face(e.mood)+`<span class="n">${d}</span>`:d}</button>`;
+  }
+  const dt=new Date(st.sel+'T00:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  const has=!!data[st.sel];
+  return `<div class="card">
+    <div class="mhead"><button class="nav" data-nav="-1" aria-label="Previous month">‹</button><b>${label}</b><button class="nav" data-nav="1" aria-label="Next month" ${atNow?'disabled':''}>›</button></div>
+    <div class="dow">${['M','T','W','T','F','S','S'].map(x=>`<span>${x}</span>`).join('')}</div>
+    <div class="grid">${cells}</div>
+    <div class="legend">${MOODS.map(m=>`<span>${face(m.id)}${m.name}</span>`).join('')}</div>
+  </div>
+  <div class="card">
+    <p class="edate">${dt}</p>
+    <div class="moods">${MOODS.map(m=>`<button class="mood" data-mood="${m.id}" aria-pressed="${st.mood===m.id}">${face(m.id)}${m.name}</button>`).join('')}</div>
+    <textarea id="note" placeholder="Add a note about your day (optional)">${esc(st.note)}</textarea>
+    <div class="row"><button class="btn" data-save ${st.mood?'':'disabled'}>Save mood</button>${has?'<button class="btn ghost" data-clear>Clear</button>':''}<span class="msg" role="status">${st.msg}</span></div>
+  </div>`;
+}
+
+function insights(){
+  const pre=`${st.y}-${pad(st.m+1)}-`;
+  const keys=Object.keys(data).filter(k=>k.startsWith(pre));
+  const label=new Date(st.y,st.m,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  const head=`<div class="card"><div class="mhead"><button class="nav" data-nav="-1" aria-label="Previous month">‹</button><b>${label}</b><button class="nav" data-nav="1" aria-label="Next month" ${st.y===now.getFullYear()&&st.m===now.getMonth()?'disabled':''}>›</button></div>`;
+  if(!keys.length)return head+`<p class="empty">No moods logged this month yet. Pick a day on the calendar to add one.</p></div>`;
+  const counts=MOODS.map(m=>({...m,n:keys.filter(k=>data[k].mood===m.id).length}));
+  const top=[...counts].sort((a,b)=>b.n-a.n)[0];
+  return head+`<div class="big">${face(top.id)}<p><b>${top.name}</b> showed up most<br><span style="color:var(--muted)">${top.n} of ${keys.length} logged ${keys.length===1?'day':'days'}</span></p></div></div>
+  <div class="card">${counts.map(m=>`<div class="bar">${face(m.id)}<div class="t"><div class="l"><span>${m.name}</span><span>${m.n}</span></div><div class="track"><div class="fill" style="width:${m.n/keys.length*100}%;background:${m.c}"></div></div></div></div>`).join('')}</div>`;
+}
+
+function render(){
+  const app=document.getElementById('app');
+  document.getElementById('tabs').hidden=!user;
+  document.getElementById('logout').hidden=!user;
+  if(!ready){app.innerHTML='<p class="empty">Loading…</p>';return;}
+  if(!user){app.innerHTML=authView();return;}
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===st.tab));
+  app.innerHTML=st.tab==='calendar'?calendar():insights();
+}
+
+document.querySelector('.tabs').addEventListener('click',e=>{
+  const b=e.target.closest('[data-tab]');if(b){location.hash=b.dataset.tab;}
+});
+document.getElementById('app').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.nav){const d=new Date(st.y,st.m+Number(t.dataset.nav),1);st.y=d.getFullYear();st.m=d.getMonth();render();}
+  else if(t.dataset.day){st.sel=t.dataset.day;loadDraft();render();}
+  else if(t.dataset.mood){st.mood=t.dataset.mood;st.msg='';render();}
+  else if('save' in t.dataset){save();}
+  else if('auth' in t.dataset){doAuth();}
+  else if('switch' in t.dataset){authMode=authMode==='login'?'signup':'login';authMsg='';render();}
+  else if('clear' in t.dataset){clearDay();}
+});
+document.getElementById('app').addEventListener('input',e=>{if(e.target.id==='note')st.note=e.target.value;if(e.target.id==='email')authEmail=e.target.value;});
+document.getElementById('logout').addEventListener('click',()=>sb.auth.signOut());
+sb.auth.onAuthStateChange((ev,session)=>{
+  const u=session?session.user:null,id=u?u.id:null;
+  if(ev==='TOKEN_REFRESHED'||(ready&&id===lastId))return;
+  user=u;lastId=id;
+  setTimeout(async()=>{
+    if(user){await loadData();st.sel=todayKey;loadDraft();}else{data={};}
+    ready=true;render();
+  },0);
+});
+render();
+</script>
+</body>
+</html>
